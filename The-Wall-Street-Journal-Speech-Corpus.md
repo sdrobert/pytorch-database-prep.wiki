@@ -21,6 +21,8 @@ The latter options (*B) only features Sennheiser data, but that's all that's nee
 
 ## Detailed description
 
+### The corpus
+
 Documentation for the corpus is labyrinthine because the corpus itself has too many branching goals. I admit that I might not have everything down perfectly - corrections are appreciated.
 
 The WSJ0 corpus was considered a "pilot" corpus, intended to be extended into a much greater thing. First, a large portion of Wall Street Journal news articles were scrubbed to get prompts. 10% of the text was held out for testing, leaving the remaining 90% available for training. All that training data can be used for language modelling, but only a portion was then dictated. The recorded portion is split into three tranches based on intent: Speaker-Independent (SI) training, Speaker-Dependent (SD) training, and Longitudinal Speaker-Dependent (LSD) training. The tranches are roughly equal in size, but have different balances of speakers and utterances: the SI set has 84 speakers with about 100 utterances per speaker, the SD set has 12 speakers with about 600 utterances per speaker, and the LSD set has 3 speakers with about 2400 utterances per speaker. The SI and SD tranches are non-overlapping, but the LSD speakers are a strict subset of the SD ones.
@@ -41,12 +43,36 @@ In addition, none of the "strongly recommended" tests mention "verbalized pronun
 
 Though the task guidelines allow any one of the SI, SD, or LSD to be used as training data, the mismatch between training and testing conditions likely made the SD and LSD tranches less attractive. By now, I doubt many know that the SD or LSD data exist. It's also worth mentioning that even though testing can be performed solely on the non-verbalized punctuation tests, the verbalized punctuation training data is usually used in addition to the non-verbalized.
 
-We evaluate a test set using the "standard" [Word Error Rate (WER)](https://en.wikipedia.org/wiki/Word_error_rate) score. A technical point: while the WER definition is agreed upon, how to determine the alignment, namely what are insertions, deletions, and substitutions, is not terribly clear. [This is a good article](https://doi.org/10.1006/csla.1998.0101) on the topic as well as the ARPA CSR initiative (which includes the WSJ). The crux is that a reference text is aligned to a hypothesis text using the Levenshtein distance with modifiable insertion, deletion, and substitution penalties. When the penalties are all 1, the Levenshtein distance need only be divided by the reference length in order to acquire *a* WER. It looks like [Kaldi](https://groups.google.com/d/topic/kaldi-help/iHTbevxqOhg/discussion) and [CMU Sphinx](https://github.com/cmusphinx/sphinxtrain/blob/eb8bfba148a07424c9d7fc283a45975e344f1b9d/scripts/decode/word_align.pl#L263)
-use the uniform 1 penalties. However, AFAICT, the testing guidelines viz. [NIST](https://www.nist.gov/itl/iad/mig/tools)
-and implemented in [HTK](https://www.keithv.com/software/htk/) use weights 3, 3, and 4 respectively. The latter penalties are the more "correct" since both the '92 and '93 set endorse them but, given the popularity of Kaldi, I suspect the former are the more popular. This *may* be simple pedantry, with negligible effects on WER, but no need to tempt fate.
-
-A brief word on the Character Error Rate (CER) or, equivalently, the Letter Error Rate (LER). This is a non-standard evaluation for WSJ and there doesn't seem to be a decided upon way of doing this. From what I can tell, it's as simple as treating every character (including spaces) as a token and calculating a WER. Since there's no standard, we'll default to the popular vote and use uniform 1 penalties in Levenshtein distance calculations.
+We evaluate a test set using the "standard" [Word Error Rate (WER)](https://en.wikipedia.org/wiki/Word_error_rate) score. 
 
 The WSJ1 corpus extends the WSJ0 corpus and is clearly more fleshed-out in terms of tasks. The core partition again consists of SI data, this time with 200 speakers saying approximately 150 utterances each. Note that this is about 50% more data per speaker than the SI partition in WSJ0. Verbalized punctuation has been dropped entirely in both training and test data. Another half of the data are speaker-dependent, with 24 speakers speaking about 1200 utterances each. There is also a smaller partition of 20 _journalists_ speaking 200 read and 200 spontaneous utterances. This time WSJ1 calls the SI partition the "standard" training set, relegating the others to oblivion (even if the '93 evaluation does not seem to restrict the choice of training data).
 
 The [Nov '93 eval set](https://catalog.ldc.upenn.edu/docs/LDC94S13A/csrnov93.html) is much more fleshed-out than its predecessor. This time, the authors single out two tests as most important: evaluation against a 64k-word vocabulary data set of 10 speakers and about 20 utterances each of dictation, and evaluation against a closed 5k-word vocabulary with the same number of speakers, number utterances, and recording style. These are called the "Hub 1" and "Hub 2" tests. Though the setup is the same as in '92, the 64k set no longer mentions a "20k vocabulary" except in contrastive tests and spoke tests. Spoke tests are auxiliary to the hubs and test things like spontaneous speech, the alternate microphone, and non-native speech. All very cool stuff. These days they are ignored. The contrastive tests are ignored as well. The latter made more sense at the time, when all of this was a competition. Contrastive tests were attached to each hub and spoke to try and tease out statistical significance from a baseline (such as a recognizer trained on a 20k open vocabulary). Of course, a lot of time has passed since then, making significance against *their* baselines a forgone conclusion.
+
+There is a corresponding development set in WSJ1 that resembles the hubs and spokes of the '93 eval set. The partitions for the hubs are significantly larger, however. For both hub 1 and hub 2, 10 speakers read 50 utterances-worth of text.
+
+### Implementation choices
+
+The core recipe was modeled initially after [Kaldi's s5 recipe](https://github.com/kaldi-asr/kaldi/tree/master/egs/multi_en/s5), specifically after its `wsj_data_prep.sh` script. We largely follow along, with some exceptions. The noteworthy exceptions are below and in no particular order. You probably shouldn't read this section - it acts primarily as a reference for people like myself who spend hours dealing with small decisions which may or may not impact anything. You've been warned.
+
+Though Kaldi claims that the '93 Hub 1 condition is the "most standard" in the prep script, they only ever report error rates on the '92 20k open vocab condition and the WSJ1 64k development condition. Why? Who knows. This has become the *de facto* pair for reporting on the WSJ. Thus we use the '92 eval set as the default test set.
+
+For all the test sets, we derive the references transcriptions from the filtered transcriptions rather than the raw ones. Kaldi uses the raw, filtering out things like noise and emphasis at test time. This didn't produce any meaningful distinctions except for these three (left is Kaldi, right is us):
+```
+< 4obc020e -SEOUL YUK STATION HE REPEATS PRACTICING HIS NEW ENGLISH WORD
+---
+> 4obc020e SEOUL YUK STATION HE REPEATS PRACTICING HIS NEW ENGLISH WORD
+< 4odc0207 ALLEGHENY INTERNATIONAL AGREED TO GO PRIVATE IN A FIVE HUNDRED MILLION DOLLAR BUYOUT ARRANGED BY FIRST BOSTON
+---
+> 4odc0207 ALLEGHENY INTERNATIONAL AGREED TO GO PRIVATE IN A FIVE HUNDRED MILLION DOLLAR BUY BACK ARRANGED BY FIRST BOSTON
+< 4oic020a FED CHAIRMAN GR- ALAN GREENSPAN IS SCHEDULED TO GIVE HIS MID YEAR ECONOMIC REPORT AT A HOUSE BANKING COMMITTEE HEARING ON FEBRUARY TWENTY THIRD
+---
+> 4oic020a FED CHAIRMAN ALAN GREENSPAN IS SCHEDULED TO GIVE HIS MID YEAR ECONOMIC REPORT AT A HOUSE BANKING COMMITTEE HEARING ON FEBRUARY TWENTY THIRD
+```
+Interestingly, after listening to the tape, it turns out Kaldi's 4odc0207 transcription is the correct one. There was a kerfuffle involving lexical equivalences that might've been a cause for the mislabeling. I decided that keeping a mislabeling because it's standard would be a bit too perverse, so I swapped it manually with "BUY OUT" ("BUYOUT" always gets mapped to "BUY OUT" when using lexical equivalences).
+
+A technical point: while the WER definition is agreed upon, how to determine the alignment, namely what are insertions, deletions, and substitutions, is not terribly clear. [This is a good article](https://doi.org/10.1006/csla.1998.0101) on the topic as well as the ARPA CSR initiative (which includes the WSJ). The crux is that a reference text is aligned to a hypothesis text using the Levenshtein distance with modifiable insertion, deletion, and substitution penalties. When the penalties are all 1, the Levenshtein distance need only be divided by the reference length in order to acquire *a* WER. It looks like [Kaldi](https://groups.google.com/d/topic/kaldi-help/iHTbevxqOhg/discussion) and [CMU Sphinx](https://github.com/cmusphinx/sphinxtrain/blob/eb8bfba148a07424c9d7fc283a45975e344f1b9d/scripts/decode/word_align.pl#L263)
+use the uniform 1 penalties. However, AFAICT, the testing guidelines viz. [NIST](https://www.nist.gov/itl/iad/mig/tools)
+and implemented in [HTK](https://www.keithv.com/software/htk/) use weights 3, 3, and 4 respectively. The latter penalties are the more "correct" since both the '92 and '93 set endorse them but, given the popularity of Kaldi, I suspect the former are the more popular. This *may* be simple pedantry, with negligible effects on WER, but no need to tempt fate.
+
+A brief word on the Character Error Rate (CER) or, equivalently, the Letter Error Rate (LER). This is a non-standard evaluation for WSJ and there doesn't seem to be a decided upon way of doing this. From what I can tell, it's as simple as treating every character (including spaces) as a token and calculating a WER. Since there's no standard, we'll default to the popular vote and use uniform 1 penalties in Levenshtein distance calculations.
