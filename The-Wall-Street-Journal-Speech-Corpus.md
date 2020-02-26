@@ -4,7 +4,7 @@ This page serves to outline the repository's treatment of the WSJ corpus, as wel
 
 The [Wall Street Journal CSR Corpus](https://www.aclweb.org/anthology/H92-1073.pdf) contains both no-audio and dictated portions of the Wall Street Journal newspaper. The corpus contains about 80 hours of recorded speech in the standard training condition. Evaluation has been traditionally performed at the word-level, though character-level evaluations do exist.
 
-Though the corpus has additional training and test data, the "standard" paradigm is to factor training data into two conditions (SI-84 or SI-284), choose one of two test suites ('92 or '93), and one vocabulary size (5k closed or 20k open). The latter option of each is considered the "more standard" one, though Kaldi likes to report on the '92 set.
+Though the corpus has additional training and test data, the "standard" paradigm is to factor training data into two conditions (SI-84 or SI-284), choose one of two test suites ('92 or '93), and one vocabulary size (5k or 64k). The latter option of each is considered the "more standard" one, though Kaldi likes to report on the '92 set.
 
 ## Acquisition
 
@@ -19,7 +19,85 @@ The corpus spans multiple LDC entries:
 
 The latter options (*B) only features Sennheiser data, but that's all that's needed.
 
-## Detailed description
+## Quickstart
+
+The primary interface for WSJ is through `wsj.py`. You can get a standard word-level setup with a 64k vocabulary, the `si284` training set, the `dev93` development set, and the `eval92` test set by calling
+
+```sh
+WSJ0=/path/to/wsj0
+WSJ1=/path/to/wsj1
+python pytorch-database-prep/wsj.py data/ preamble $WSJ0 $WSJ0
+python pytorch-database-prep/wsj.py data/ init_word $WSJ0 $WSJ1
+python pytorch-database-prep/wsh.py data/ torch_dir
+```
+
+Which will leave you with the folder `data/` populated as
+
+```
+data/
+    local/
+    si284/
+        feat/
+        ref/
+    dev93/
+        feat/
+        ref/
+    eval92/
+        feat/
+    ext/
+        si284.ref.trn
+        dev93.ref.trn
+        eval92.ref.trn
+        token2id.txt
+        id2token.txt
+        ...
+```
+
+`si284.ref.trn` has `<NOISE>` symbols, whereas `dev93.ref.trn` and `eval92.ref.trn` don't.
+
+Once you've generated a hypothesis transcription file `eval92.hyp.trn`, you should filter it in order to remove `<NOISE>` symbols. You can do so with:
+
+```sh
+python pytorch-database-prep/wsj.py data/ filter_hyp eval92.hyp.trn eval92.hyp.filt.trn
+```
+
+And then feed `eval92.hyp.filt.trn` into `sclite` as per usual.
+
+## Other setups
+
+There is a lot more flexibility than just the setup above. Most of the information can be found by calling `python pytorch-database-prep/wsj.py --help` and working from there. We cover some of the big pieces here, such as different training/evaluation sets, word vs. character vs. subword modelling, filter banks, and language models for shallow fusion.
+
+We separate the setup into three commands in order to avoid repeating computations across configurations.
+
+All setup begins with the `preamble` command, which does a lot of preparation in a similar fashion to [Kaldi](https://github.com/kaldi-asr/kaldi/blob/master/egs/wsj/s5/local/wsj_data_prep.sh) but with a couple minor changes and a bunch of unneeded things removed. This command stores a bunch of stuff in `data/local/data`. It need only be run once - files written to `data/local/data` are agnostic to future configuration.
+
+After the `preamble`, you can call one of `init_word`, `init_char`, or `init_subword` to set up the recipe for word, character, or subword recognition, respectively. At this stage, you must also decide on whether you'll be running on the test sets with 64k vocabulary (standard) or the 5k vocabulary. You can also use the flag `--lm` to train an n-gram language model near-identical to that of [kenlm](https://github.com/kpu/kenlm) in order to rescore hypotheses. Here are some example configurations:
+
+```sh
+# 1. 5k closed word-level vocabulary with trigram Modified Kneser-Ney language model. Stored in data/local/word5k
+# 2. 32 character vocabulary on 64k test set with 5-gram LM. Stored in data/local/char64k
+# 3. 108 subword vocabulary on 5k test set using byte pair encoding with 4-gram LM. Stored in data/local/bpe108_5k
+python pytorch-database-prep/wsj.py data/ init_word $WSJ0 $WSJ1 --vocab-size 5 --lm  # 1. 
+python pytorch-database-prep/wsj.py data/ init_char $WSJ0 $WSJ1 --lm  # 2.
+python pytorch-database-prep/wsj.py data/ init_subword $WSJ0 $WSJ1 --lm  # 3.
+```
+
+Any generated language model will be stored under `ext/lm.arpa.gz` after the `torch_dir` command. Subword vocabularies are determined using [SentencePiece](https://github.com/google/sentencepiece).
+
+The `torch_dir` sets up the `feat` and `ref` directories for a given configuration. If `init_*` has only been called once, like in the quick start, the command can figure out the configuration. Otherwise you have to point to what configuration you're using from `data/local`. At this point, you can also decide what type of filter bank to use and whether to use the '92 evaluation set or '93 evaluation set (or both) for testing. If you're using more than one configuration, we suggest that you provide an additional argument that tells the command what subdirectory in `data/` to put the labels/features in. Here are some examples:
+
+```sh
+# 1. Same as quickstart setup, but also create eval93 folder in data/. 40 Mel-scale triangular filters + 1 energy
+# 2. Using 64k vocabulary character setup, create *only* eval93 test setup. Store in data/char/{si284,dev93,eval93,ext}.
+#    40 Gabor filters + 1 energy.
+# 3. Using 5k vocabulary BPE subword setup, restrict training data to SI-84 and store in data/bpe
+python pytorch-database-prep/wsj.py data/ format word64k --both  # 1.
+python pytorch-database-prep/wsj.py data/ format char64k char \
+    --eval93 --computer-json pytorch-database-prep/conf/feats/gbank_41.json  # 2.
+python pytorch-database-prep/wsj.py data/ format bpe108_5k bpe --si84  # 3.
+```
+
+## Detailed descriptions
 
 ### The corpus
 
