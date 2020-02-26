@@ -91,7 +91,7 @@ The `torch_dir` sets up the `feat` and `ref` directories for a given configurati
 # 2. Using 64k vocabulary character setup, create *only* eval93 test setup. Store in data/char/{si284,dev93,eval93,ext}.
 #    40 Gabor filters + 1 energy.
 # 3. Using 5k vocabulary BPE subword setup, restrict training data to SI-84 and store in data/bpe
-python pytorch-database-prep/wsj.py data/ format word64k --both  # 1.
+python pytorch-database-prep/wsj.py data/ format word64k --both-evals  # 1.
 python pytorch-database-prep/wsj.py data/ format char64k char \
     --eval93 --computer-json pytorch-database-prep/conf/feats/gbank_41.json  # 2.
 python pytorch-database-prep/wsj.py data/ format bpe108_5k bpe --si84  # 3.
