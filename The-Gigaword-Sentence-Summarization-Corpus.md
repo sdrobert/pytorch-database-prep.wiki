@@ -11,3 +11,8 @@ Relatively small and unstructured, GGSW is perfect for proof-of-concept work.
 Though the first version of the GGSW can be found [here](https://github.com/harvardnlp/sent-summary), we assume the [UniLM](https://github.com/microsoft/unilm) version of the database has been downloaded from [here](https://drive.google.com/open?id=1USoQ8lJgN8kAWnUnRrupMGrPMLlDVqlV).
 
 Though the original Gigaword Corpus is licensed by the LDC, the GGSW appears to be MIT licensed. _Caveat Emptor_.
+
+## Implementation details
+
+- `UNK` has been replaced with `<unk>` in the test set. `<unk>` was used in training anyway.
+- The character `_` has been replaced with `#&95;` in transcriptions so that we can use the underscore for subwords.
