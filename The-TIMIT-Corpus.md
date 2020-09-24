@@ -26,7 +26,7 @@ However, in TIMIT error rate evaluation, _all_ silences are treated as tokens (e
 
 This was respected in Kaldi until briefly in 2014 [with this commit](https://github.com/kaldi-asr/kaldi/commit/6887b904d317a50080e7e35e6446d5003f9dd938#diff-8535de7dbbe41dc3b23ab8e4c86121ec). In a [later commit](https://github.com/kaldi-asr/kaldi/commit/bdd752b4bf95079851bac53a22b987d1487a8899), Kaldi fixed its error and started to include silences again in their PER calculations. If you take a look at that the changes in the Kaldi `RESULTS` file, you'll find that the PER of all models increased by a minimum of ~0.5% and a maximum of 2.0%. At the state-of-the-art, this change is non-negligible.
 
-While the developers Kaldi did the right thing in changing the evaluation script back, you'll still see that scoring script kicking around some of the state-of-the-art models on TIMIT. In particular, [pytorch-kaldi](https://github.com/mravanelli/pytorch-kaldi/blob/6234b86df5ea65fe61091519d27358177b04a198/kaldi_decoding_scripts/local/score.sh), the current leader AFAICT, reports its scores with silences removed.
+While the developers Kaldi did the right thing in changing the evaluation script back, you'll still see that scoring script kicking around some of the state-of-the-art models on TIMIT. If there is source code for a state-of-the-art model, you should double-check this. If you choose to report scores with silences removed, *please report this in your paper*. Otherwise, direct comparison of results becomes very difficult.
 
 ### Partitions and the mystery development set
 
