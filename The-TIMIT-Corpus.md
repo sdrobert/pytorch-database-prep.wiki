@@ -10,6 +10,14 @@ The corpus is available from the LDC under the listing [LDC935S1](https://catalo
 
 ## Detailed descriptions
 
+### Phone mappings
+
+Almost immediately after the release of TIMIT, [Lee and Hon](https://ieeexplore.ieee.org/abstract/document/46546) proposed the reduction of the 61 phone set that TIMIT was transcribed with into 48 for training, then down to 39 for testing. The glottal stop `q` is completely removed. According to the authors, the change with the greatest impact to performance is to collapse 9 silence-like phones into one, `sil`.
+
+Unfortunately, the authors provide little reasoning as to why they map 61 down to 48 down to 39, except for performance. Most changes appear reasonable enough. For example, the specific type of closure that occurs before a stop-consonant, while often distinct acoustically, can easily be inferred by the subsequent plosion (e.g. `gcl g` can be mapped to `cl g` with no loss of information). A bunch of other reductions make sense when phones would be mapped to the same phoneme. I do take strong issue with the collapse of the voiced/unvoiced fricatives `zh` (e.g. a_z_ure) and `sh` (e.g. _sh_e) together as they are very distinct, but whatever.
+
+While reduction to the 39 phone set is mandatory before evaluation, there is little consensus on what's best before then. You could use the 61 phone set, the 60 phone set (w/o `q`), the 48 phone set, the 39 phone set, or some random other set. The default settings drop to the 48 phone set for training in order to match the standard Kaldi recipe.
+
 ### SI, SA, and SX utterances
 
 The full corpus, clocking in at about 5 hours, consists of 1260 SA utterances, 3150 SX utterances, and 1890 SI utterances. The SA utterances are read-aloud from two "dialect sentences" engineered to elicit shibboleths (idiosyncrasies that identify the dialect) by each speaker in the corpus. The SX utterances are read-aloud from a pool of 450 "phonetically compact" sentences (5 per speaker, with an overlap of 7 speakers per sentence) chosen to maximize coverage of pairs of phones. The SI utterances read-aloud from unique, "phonetically diverse" prompts, each uttered by only one speaker and each speaker given 3 to utter. These prompts maximize "allophonic variation," which can be read about in the tech report, but I can't be bothered.
