@@ -44,6 +44,7 @@ data/
         ref/
     eval92/
         feat/
+        ref/
     ext/
         si284.ref.trn
         dev93.ref.trn
@@ -63,7 +64,11 @@ Once you've generated a hypothesis transcription file `eval92.hyp.trn`, you shou
 python pytorch-database-prep/wsj.py data/ filter_hyp eval92.hyp.trn eval92.hyp.filt.trn
 ```
 
-And then feed `eval92.hyp.filt.trn` into `sclite` as per usual.
+And then feed `eval92.hyp.filt.trn` into `sclite`:
+
+``` sh
+sclite -r data/ext/eval92.ref.trn -h eval92.hyp.filt.trn -i wsj
+```
 
 ## Other setups
 
