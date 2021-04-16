@@ -55,6 +55,50 @@ sclite -r data/ext/test.ref.trn -h test.hyp.filt.trn -i swb
 
 Which gives you a breakdown by speaker and type as well as the average (phone) error rate in the `Sum/Avg` row. 
 
+## Other setups
+
+There is some flexibility to the above setup, albeit less so than for the WSJ corpus. Take a look at `python pytorch-database-prep/timit.py --help` for a
+full list.
+
+Setup common to all configurations is performed in the `preamble` step, so there aren't any options there.
+
+The `init_phn` stage allows for two options. The first is to build a Modified Kneser-Ney language model over phone sequences of whatever order. This doesn't change anything except that it adds an `arpa.lm.gz` file to the `ext/` subdirectory after the `torch_dir` command. The second is to specify the phone vocabulary size to be used for training (61, 48, or 39). More information about the distinction can be found in the [description below](#phone-mappings). Note that the language model (if specified) will be trained on that vocabulary size. Here's an example command:
+
+``` sh
+python pytorch-database-prep/timit.py data init_phn --vocab-size 39 --lm  # triphone lm with 39-phone vocabulary
+```
+
+It is technically possible to do word recognition on TIMIT. At some later point I may include an `init_word` command that can be used in place of `init_phn`.
+
+`torch_dir` builds the `feat/` and `ref/` folders from a given `init_phn` configuration. If there's only one such configuration, it's chosen
+automatically. Otherwise you have to specify e.g. `phn<vocab_size>` as your second positional argument (assuming you've already called `init_phn` for that vocabulary). It also stores the requisite maps and info files in the `ext/` folder. You can change your feature representation by specifying 
+different configuration files using the `--computer-json` flag. The default can be found in this project's `conf/fbank_41.json` file. Others can be
+found in the `conf/` folder and follow [pydrobert-speech](https://pydrobert-speech.readthedocs.io/en/latest/index.html) JSON formatting. You can instead set the flag `--raw` to store the raw audio as tensors. In this case, a frame is a sample and there is one coefficient per frame. Finally, you can
+change the development and test set according to the below [detailed discussion](#si-sa-and-sx-utterances). Here are some example calls.
+
+``` sh
+# 1. Default vocab size (assuming init_phn called once) with raw audio, stored in data/{train,dev,test,ext}
+# 2. 48-phone vocab size with 41-dimensional frame vectors using Gabor filters, stored in data/{train,dev,test,ext}
+# 3. 39-phone vocab size with 41-dimensional frame vectors using Gammatone filters and short integration, stored in data/foo/{train,dev,test,ext}
+python pytorch-database-prep/timit.py data torch_dir --raw  # 1.
+python pytorch-database-prep/timit.py data torch_dir phn48 --computer-json conf/gbank_41.json  # 2.
+python pytorch-database-prep/timit.py data torch_dir phn39 foo --computer-json conf/sitonebank_41.json  # 3.
+```
+
+Finally, while error rates computed with text-based alignments are the standard by which ASR is evaluated on TIMIT, the additional alignment info
+provided with the corpus (and stored in `data/ext/(train,dev,test).ref.ctm`) can be paired with hypotheses that also include alignment information
+to perform time-mediated alignments if so desired. Insofar as the hypothesis alignments are accurate, time-mediated alignments will better represent the mistakes made by the recognizer (though likely resulting in higher error rates). The `filter` command can be also be used to apply the 39-phone map
+to either CTM or STM files, as illustrated below:
+
+``` sh
+# map to 39 phones, then apply time-mediated aligments
+python pytorch-database-prep/timit.py data filter test.hyp.ctm test.hyp.filt.ctm --both-ctm
+sclite -r data/ext/test.ref.ctm ctm -h test.hyp.filt.ctm ctm -T
+# drop STM file down to trn at the same time as mapping to 39 phones, then apply text-based alignments (the standard)
+python pytorch-database-prep/timit.py data filter test.hyp.stm test.hyp.filt.trn --in-stm
+# as before...
+```
+
 ## Detailed descriptions
 
 ### Phone mappings
