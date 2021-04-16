@@ -8,6 +8,53 @@ The [TIMIT Acoustic-Phonetic Continuous Speech Corpus](https://nvlpubs.nist.gov/
 
 The corpus is available from the LDC under the listing [LDC935S1](https://catalog.ldc.upenn.edu/LDC93S1).
 
+## Quickstart
+
+The primary interface for TIMIT is through `timit.py`. Calling the following commands will set up the standard TIMIT environment for training.
+
+``` sh
+TIMIT=/path/to/timit/directory  # immediate subdirectories should include 'DOC', 'TRAIN', and 'TEST'
+python pytorch-database-prep/timit.py data preamble $TIMIT
+python pytorch-database-prep/timit.py data init_phn
+python pytorch-database-prep/timit.py data torch_dir
+```
+
+Which will populate the `data/` folder with something like
+
+```
+data/
+    local/
+    train/
+        feat/
+        ref/
+    dev/
+        feat/
+        ref/
+    test/
+        feat/
+        ref/
+    ext/
+```
+
+Files in the `feat/` and `ref/` subdirectories have the format `(feat|ref)/<utt_id>.pt`, where `utt_id` is the corresponding utterance ID from the TIMIT corpus. `feat` stores feature sequences for utterances; `ref` stores reference sequences. A feature sequence is a float tensor of shape `(T, F)`, where `T` is the number of audio feature frames and `F` is the number of features per frame. By default, `F=41` for the standard 40-dimensional triangular Mel-scaled filter bank plus one energy coefficient. A reference sequence is a long tensor of shape `(R, 3)`, where `R` is the number of phones/tokens in the reference sequence and the triple (the `3` dimension) stores the token id, the start frame of the token (inclusive) between `0` and `T-1`, and the end frame of the token (exclusive) between `1` and `T`. The token id can be mapped back-and-forth to the phone string with the files `ext/token2id.txt` and `ext/id2token.txt`. TIMIT includes phone alignment information by default, though most end-to-end systems won't use it. To extract the token sequence _only_, merely slice the reference sequence tensor `ref[..., 0]`. While these folders are set up for use with `pydrobert-pytorch`'s `SpectTrainingDataLoader` and `SpectEvaluationDataLoader`, this is by no means a requirement. Feel free to build your own loaders.
+
+Textual reference transcripts of each partition can be found in `ext/(train|dev|test).ref.(ctm|stm|trn)`. The different file types correspond to NIST's
+CTM, STM, and TRN formats. The official online documentation for these formats can be accessed [in raw HTML here](https://raw.githubusercontent.com/usnistgov/SCTK/master/doc/infmts.htm), but a few illustrative examples can be seen in the [pydrobert-pytorch](https://pydrobert-pytorch.readthedocs.io/en/latest/pydrobert.torch.html?highlight=validate#module-pydrobert.torch.command_line) documentation. The TRN format is simplest: it's merely a space-delimited list of tokens followed by the utterance id in parentheses.
+
+The `ext/*.ref.*` files have been mapped down to the 39-phone evaluation set already. The tensor reference sequences by default use the 48-phone set. The 39-phone set evaluation is standard for evaluation. Therefore, *do not directly compute error rates from the reference directories* (e.g. through `pydrobert-pytorch`'s `compute-torch-token-data-dir-error-rates`. First, convert your hypothesis token sequences to a trn file (e.g. through `pydrobert-pytorch`'s `torch-token-data-dir-to-trn`. Assuming your output is in `test.hyp.trn`, you can map it to the 39-phone set using the command
+
+``` sh
+python timit.py data filter test.hyp.trn test.hyp.filt.trn
+```
+
+Which you can plug into SCLITE as follows:
+
+``` sh
+sclite -r data/ext/test.ref.trn -h test.hyp.filt.trn -i swb
+```
+
+Which gives you a breakdown by speaker and type as well as the average (phone) error rate in the `Sum/Avg` row. 
+
 ## Detailed descriptions
 
 ### Phone mappings
