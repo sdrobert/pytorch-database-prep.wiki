@@ -14,7 +14,7 @@ The corpus' standard n-gram language models are also available from [OpenSLR](ht
 
 ## Detailed Description
 
-Librispeech was collected by Vassil Panayotov, a key contributor to the Kaldi ASR project. The (ICASSP submission)[http://www.danielpovey.com/files/2015_icassp_librispeech.pdf] explicitly mentions [the Kaldi recipes](https://github.com/kaldi-asr/kaldi/tree/master/egs/librispeech) "demonstrate how high quality acoustic models can be trained on this data." Thus, the submission and the Kaldi recipe itself can be considered authoritative with respect to corpus matters. The submission is short and easy enough that I recommend reading it. Below are a few key qualities of the corpus.
+Librispeech was collected by Vassil Panayotov, a key contributor to the Kaldi ASR project. The [ICASSP submission](http://www.danielpovey.com/files/2015_icassp_librispeech.pdf) explicitly mentions [the Kaldi recipes](https://github.com/kaldi-asr/kaldi/tree/master/egs/librispeech) "demonstrate how high quality acoustic models can be trained on this data." Thus, the submission and the Kaldi recipe itself can be considered authoritative with respect to corpus matters. The submission is short and easy enough that I recommend reading it. Below are a few key qualities of the corpus.
 
 ### Reception
 
