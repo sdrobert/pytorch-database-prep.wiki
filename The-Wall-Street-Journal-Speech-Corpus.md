@@ -89,7 +89,9 @@ python pytorch-database-prep/wsj.py data/ init_char $WSJ0 $WSJ1 --lm  # 2.
 python pytorch-database-prep/wsj.py data/ init_subword $WSJ0 $WSJ1 --lm  # 3.
 ```
 
-Any generated language model will be stored under `ext/lm.arpa.gz` after the `torch_dir` command. Subword vocabularies are determined using [SentencePiece](https://github.com/google/sentencepiece).
+Any generated language model will be stored under `ext/lm.arpa.gz` after the `torch_dir` command.
+
+Subword vocabularies are determined using [SentencePiece](https://github.com/google/sentencepiece). The default algorithm performs [Byte Pair Encoding](https://en.wikipedia.org/wiki/Byte_pair_encoding), though unigram weighting can be performed instead with the `--algorithm` flag. Subword units are by no means common in WSJ setups; the default subword vocabulary size (108) is based off the experimentation of [Xu et al.](https://arxiv.org/pdf/1811.04284.pdf).
 
 The `torch_dir` sets up the `feat` and `ref` directories for a given configuration. If `init_*` has only been called once, like in the quick start, the command can figure out the configuration. Otherwise you have to point to what configuration you're using from `data/local`. At this point, you can also decide what type of filter bank to use and whether to use the '92 evaluation set or '93 evaluation set (or both) for testing. If you're using more than one configuration, we suggest that you provide an additional argument that tells the command what subdirectory in `data/` to put the labels/features in. Here are some examples:
 
@@ -128,7 +130,7 @@ In addition, none of the "strongly recommended" tests mention "verbalized pronun
 
 Though the task guidelines allow any one of the SI, SD, or LSD to be used as training data, the mismatch between training and testing conditions likely made the SD and LSD tranches less attractive. By now, I doubt many know that the SD or LSD data exist. It's also worth mentioning that even though testing can be performed solely on the non-verbalized punctuation tests, the verbalized punctuation training data is usually used in addition to the non-verbalized.
 
-We evaluate a test set using the "standard" [Word Error Rate (WER)](https://en.wikipedia.org/wiki/Word_error_rate) score. 
+We evaluate a test set using the "standard" [Word Error Rate (WER)](https://en.wikipedia.org/wiki/Word_error_rate) score.
 
 The WSJ1 corpus extends the WSJ0 corpus and is clearly more fleshed-out in terms of tasks. The core partition again consists of SI data, this time with 200 speakers saying approximately 150 utterances each. Note that this is about 50% more data per speaker than the SI partition in WSJ0. Verbalized punctuation has been dropped entirely in both training and test data. Another half of the data are speaker-dependent, with 24 speakers speaking about 1200 utterances each. There is also a smaller partition of 20 _journalists_ speaking 200 read and 200 spontaneous utterances. This time WSJ1 calls the SI partition the "standard" training set, relegating the others to oblivion (even if the '93 evaluation does not seem to restrict the choice of training data).
 
