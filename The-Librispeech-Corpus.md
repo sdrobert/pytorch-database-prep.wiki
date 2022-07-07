@@ -12,6 +12,38 @@ The corpus is freely available at [OpenSLR](https://www.openslr.org/12/). The pa
 
 The corpus' standard n-gram language models are also available from [OpenSLR](https://www.openslr.org/11/), though they are in the public domain.
 
+We provide a command to automatically download all the materials to the `local/data` subfolder of your data directory. The command
+
+``` sh
+python pytorch-database-prep/librispeech.py data download --lm  # remove the "lm" flag if you don't plan on doing language modelling
+```
+
+will populate the `data/local/data` directory as
+
+```
+data/local/data/
+    dev-clean/
+        84/
+            121123/
+                84-121123-0000.flac
+            ...
+        ...
+    dev-other/
+    test-clean/
+    test-other/
+    train-clean-100/
+    train-clean-360/
+    train-other-500/
+    lm/
+        librispeech-vocab.txt
+        3-gram.arpa.gz
+        ...
+    SPEAKERS.TXT
+    ...
+```
+
+Alternatively, one can manually download the files [dev-clean.tar.gz](https://www.openslr.org/resources/12/dev-clean.tar.gz), [dev-other.tar.gz](https://www.openslr.org/resources/12/dev-other.tar.gz), [test-clean.tar.gz](https://www.openslr.org/resources/12/test-clean.tar.gz), [test-other.tar.gz](https://www.openslr.org/resources/12/test-other.tar.gz), [train-clean-100.tar.gz](https://www.openslr.org/resources/12/train-clean-100.tar.gz), [train-clean-360.tar.gz](https://www.openslr.org/resources/12/train-clean-360.tar.gz), [train-other-500.tar.gz](https://www.openslr.org/resources/12/train-other-500.tar.gz), and [librispeech-vocab.txt](https://www.openslr.org/resources/11/librispeech-vocab.txt), plus the files [3-gram.arpa.gz](https://www.openslr.org/resources/11/3-gram.arpa.gz), [3-gram.pruned.1e-7.arpa.gz](https://www.openslr.org/resources/11/3-gram.pruned.1e-7.arpa.gz), [3-gram.pruned.3e-7.arpa.gz](https://www.openslr.org/resources/11/3-gram.pruned.3e-7.arpa.gz), [4-gram.arpa.gz](https://www.openslr.org/resources/11/4-gram.arpa.gz), and [librispeech-lm-norm.txt.gz](https://www.openslr.org/resources/11/librispeech-lm-norm.txt.gz) if you want to do any explicit language modelling. Extract the `x.tar.gz` files into subfolders with name `x`.
+
 ## Detailed Description
 
 Librispeech was collected by Vassil Panayotov, a key contributor to the Kaldi ASR project. The [ICASSP submission](http://www.danielpovey.com/files/2015_icassp_librispeech.pdf) explicitly mentions [the Kaldi recipes](https://github.com/kaldi-asr/kaldi/tree/master/egs/librispeech) "demonstrate how high quality acoustic models can be trained on this data." Thus, the submission and the Kaldi recipe itself can be considered authoritative with respect to corpus matters. The submission is short and easy enough that I recommend reading it. Below are a few key qualities of the corpus.
