@@ -12,13 +12,23 @@ The corpus is freely available at [OpenSLR](https://www.openslr.org/12/). The pa
 
 The corpus' standard n-gram language models are also available from [OpenSLR](https://www.openslr.org/11/), though they are in the public domain.
 
-We provide a command to automatically download all the materials to the `local/data` subfolder of your data directory. The command
+We provide a command to automatically download all the materials. See the [Quickstart section](##Quickstart) below.
+
+
+## Quickstart
+
+The primary interface is through `librispeech.py`. One can download the corpus and format it using just these commands:
 
 ``` sh
-python pytorch-database-prep/librispeech.py data download --lm  # remove the "lm" flag if you don't plan on doing language modelling
+python pytorch-database-prep/librispeech.py data download
+python pytorch-database-prep/librispeech.py data preamble
+python pytorch-database-prep/librispeech.py data init_word
+python pytorch-database-prep/librispeech.py data torch_dir
 ```
 
-will populate the `data/local/data` directory as
+## Other setups
+
+The `download` command downloads the corpus to the `local/data` subdirectory of the data directory (in the quickstart, this was `data`). The result has the structure:
 
 ```
 data/local/data/
@@ -36,15 +46,35 @@ data/local/data/
     train-other-500/
     lm/
         librispeech-vocab.txt
-        3-gram.arpa.gz
-        ...
     SPEAKERS.TXT
     ...
 ```
 
-Alternatively, one can manually download the files [dev-clean.tar.gz](https://www.openslr.org/resources/12/dev-clean.tar.gz), [dev-other.tar.gz](https://www.openslr.org/resources/12/dev-other.tar.gz), [test-clean.tar.gz](https://www.openslr.org/resources/12/test-clean.tar.gz), [test-other.tar.gz](https://www.openslr.org/resources/12/test-other.tar.gz), [train-clean-100.tar.gz](https://www.openslr.org/resources/12/train-clean-100.tar.gz), [train-clean-360.tar.gz](https://www.openslr.org/resources/12/train-clean-360.tar.gz), [train-other-500.tar.gz](https://www.openslr.org/resources/12/train-other-500.tar.gz), and [librispeech-vocab.txt](https://www.openslr.org/resources/11/librispeech-vocab.txt), plus the files [3-gram.arpa.gz](https://www.openslr.org/resources/11/3-gram.arpa.gz), [3-gram.pruned.1e-7.arpa.gz](https://www.openslr.org/resources/11/3-gram.pruned.1e-7.arpa.gz), [3-gram.pruned.3e-7.arpa.gz](https://www.openslr.org/resources/11/3-gram.pruned.3e-7.arpa.gz), [4-gram.arpa.gz](https://www.openslr.org/resources/11/4-gram.arpa.gz), and [librispeech-lm-norm.txt.gz](https://www.openslr.org/resources/11/librispeech-lm-norm.txt.gz) if you want to do any explicit language modelling. Extract the `x.tar.gz` files into subfolders with name `x`.
+If one wants do do any language modelling - either by using the pretrained n-gram language models or by using the training materials - one should add the `--lm` flag to the `download` command to download those resources as well:
 
-## Detailed Description
+``` sh
+python pytorch-database-prep/librispeech.py data download --lm
+```
+
+Alternatively, one can skip the command manually download the files [dev-clean.tar.gz](https://www.openslr.org/resources/12/dev-clean.tar.gz), [dev-other.tar.gz](https://www.openslr.org/resources/12/dev-other.tar.gz), [test-clean.tar.gz](https://www.openslr.org/resources/12/test-clean.tar.gz), [test-other.tar.gz](https://www.openslr.org/resources/12/test-other.tar.gz), [train-clean-100.tar.gz](https://www.openslr.org/resources/12/train-clean-100.tar.gz), [train-clean-360.tar.gz](https://www.openslr.org/resources/12/train-clean-360.tar.gz), [train-other-500.tar.gz](https://www.openslr.org/resources/12/train-other-500.tar.gz), and [librispeech-vocab.txt](https://www.openslr.org/resources/11/librispeech-vocab.txt), plus the files [3-gram.arpa.gz](https://www.openslr.org/resources/11/3-gram.arpa.gz), [3-gram.pruned.1e-7.arpa.gz](https://www.openslr.org/resources/11/3-gram.pruned.1e-7.arpa.gz), [3-gram.pruned.3e-7.arpa.gz](https://www.openslr.org/resources/11/3-gram.pruned.3e-7.arpa.gz), [4-gram.arpa.gz](https://www.openslr.org/resources/11/4-gram.arpa.gz), and [librispeech-lm-norm.txt.gz](https://www.openslr.org/resources/11/librispeech-lm-norm.txt.gz) if you want to do any explicit language modelling. Store them all in a single folder and extract the `x.tar.gz` files into subfolders with name `x`. The following `preamble` and `init_wrd` commands must receive the path to the folder as a positional argument:
+
+``` sh
+LIBRISPEECH=/path/to/downloaded/data
+python pytorch-database-prep/librispeech.py data preamble $LIBRISPEECH
+python pytorch-database-prep/librispeech.py data init_word $LIBRISPEECH
+```
+
+The `download` command was provided as a convenience; manual or automatic downloading should result in the same prepared data.
+
+The `preamble` command has only one variant. It relates to how speakers are defined. By default we follow Kaldi's convention of [treating each reader-chapter pair as a speaker](https://github.com/kaldi-asr/kaldi/blob/3dd90febd3e8ae38bdae9730f8439b0d8c89356e/egs/librispeech/s5/local/data_prep.sh#L72). They cite "simplicity" and per-chapter CMVN as the reason for this. Clearly the more accurate mapping is to treat "reader" and "speaker" identically. One may use this mapping with a flag:
+
+``` sh
+python pytorch-database-prep/librispeech.py data preamble --readers-are-speakers
+```
+
+The remainder of the recipe merely passes the speaker information on. Unless one plans on performing speaker-dependent ASR, the distinction is moot.
+
+## Detailed description
 
 Librispeech was collected by Vassil Panayotov, a key contributor to the Kaldi ASR project. The [ICASSP submission](http://www.danielpovey.com/files/2015_icassp_librispeech.pdf) explicitly mentions [the Kaldi recipes](https://github.com/kaldi-asr/kaldi/tree/master/egs/librispeech) "demonstrate how high quality acoustic models can be trained on this data." Thus, the submission and the Kaldi recipe itself can be considered authoritative with respect to corpus matters. The submission is short and easy enough that I recommend reading it. Below are a few key qualities of the corpus.
 
@@ -60,7 +90,7 @@ That said, Librispeech is not a be-all, end-all solution to ASR. To illustrate, 
 
 Training with Librispeech *in addition* to your in-domain corpus is another matter. I can't imagine a situation where training first with Librispeech followed by fine-tuning with your in-domain corpus would hurt.
 
-### Low Error Rates
+### Low error rates
 
 I mentioned earlier that Librispeech's state-of-the-art error rates are lower than those of other corpora. This can't be explained away by the quantity of data in the training partition, since then we'd expect error rates on corpora like [Common Voice](https://commonvoice.mozilla.org/en) (CV), which is over twice the size of Librispeech, to be even lower. But CV error rates are much higher than those of Librispeech.
 
@@ -68,10 +98,10 @@ What's going on? Though I can't be sure, I'm guessing it's a combination of the 
 
 This comparison isn't meant to say that Librispeech is wrong in its approach per se. As stated before, all corpora are tied to the domain they represent, and these decisions fold into that domain. If anything, I'd criticize CV instead for being too sloppy. 
 
-### Unsupervised Learning
+### Unsupervised learning
 
 A common use of Librispeech is as a source for unsupervised learning (e.g. [WaveNet](https://arxiv.org/pdf/1609.03499.pdf)). This sort of training only needs the audio itself. In that case, however, you might as well switch to [Libri-Light](https://arxiv.org/pdf/1912.07875.pdf), which uses a much larger portion of LibriVox.
 
-### MP3s and De-Noising
+### MP3s and de-noising
 
 The ICASSP paper mentions that the LibriVox recordings were saved in MP3 format and also denoised (though apparently these were not consistently enforced). I can't be bothered to determine how much of the corpus was originally compressed and/or denoised. Given that Librispeech training was effective on the WSJ evaluation, the latter being a clean but uncompressed and not denoised corpus, I'm not too worried.
