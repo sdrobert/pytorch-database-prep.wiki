@@ -44,16 +44,15 @@ CTM, STM, and TRN formats. The official online documentation for these formats c
 The `ext/*.ref.*` files have been mapped down to the 39-phone evaluation set already. The tensor reference sequences by default use the 48-phone set. The 39-phone set evaluation is standard for evaluation. Therefore, *do not directly compute error rates from the reference directories* (e.g. through `pydrobert-pytorch`'s `compute-torch-token-data-dir-error-rates`. First, convert your hypothesis token sequences to a trn file (e.g. through `pydrobert-pytorch`'s `torch-token-data-dir-to-trn`. Assuming your output is in `test.hyp.trn`, you can map it to the 39-phone set using the command
 
 ``` sh
-python timit.py data filter test.hyp.trn test.hyp.filt.trn
+python pytorch-database-prep/timit.py data filter test.hyp.trn test.hyp.filt.trn
 ```
 
-Which you can plug into SCLITE as follows:
+Then you can either use SCLITE or our script (whose backend is [jiwer](https://github.com/jitsi/jiwer)) to compute phone error rates (PERs):
 
 ``` sh
+python pytorch-database-prep/error-rates-from-trn.py data/ext/test.ref.trn test.hyp.filt.trn 
 sclite -r data/ext/test.ref.trn -h test.hyp.filt.trn -i swb
 ```
-
-Which gives you a breakdown by speaker and type as well as the average (phone) error rate in the `Sum/Avg` row. 
 
 ## Other setups
 
