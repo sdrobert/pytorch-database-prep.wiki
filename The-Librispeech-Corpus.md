@@ -23,7 +23,42 @@ The primary interface is through `librispeech.py`. One can download the corpus a
 python pytorch-database-prep/librispeech.py data download
 python pytorch-database-prep/librispeech.py data preamble
 python pytorch-database-prep/librispeech.py data init_word
-python pytorch-database-prep/librispeech.py data torch_dir
+python pytorch-database-prep/librispeech.py data torch_dir  # very slow!
+```
+
+Which will populate the `data/` folder with something like
+
+``` sh
+data/
+    dev_clean/
+        feat/
+        ref/
+    dev_other/
+    test_clean/
+    test_other/
+    train_2kshort/
+    train_5k/
+    train_10k/
+    train_clean_100/
+    train_clean_360/
+    train_other_500/
+    ext/
+        dev_clean.ref.trn
+        dev_other.ref.trn
+        ...
+        train_other_500.ref.trn
+        token2id.txt
+        id2token.txt
+        ...
+    local/
+```
+
+All folders from `dev_clean` to `train_other_500` contain two subdirectories each, `feat` and `ref`. Files in the `feat/` and `ref/` subdirectories have the format `(feat|ref)/<utt_id>.pt`, where `utt_id` is the corresponding utterance ID from the TIMIT corpus. `feat` stores feature sequences for utterances; `ref` stores reference sequences. A feature sequence is a float tensor of shape `(T, F)`, where `T` is the number of audio feature frames and `F` is the number of features per frame. By default, `F=41` for the standard 40-dimensional triangular Mel-scaled filter bank plus one energy coefficient. A reference sequence is a long tensor of shape `(R,)`, where `R` is the number of word tokens in the utterances. Librispeech does not include any segmentations. The token id can be mapped back-and-forth to words with the files `ext/token2id.txt` and `ext/id2token.txt`. While these folders are set up for use with `pydrobert-pytorch`'s `SpectDataLoader`, this is by no means a requirement.
+
+Textual transcripts of references can be found in the files `ext/<partition>.ref.trn`. They are in NIST's TRN format, which is basically a space-delimited list of tokens followed by an utterance id in parentheses. If your ASR system outputs hypothesis token sequences to a `ref/`-like directory, you can convert those to a TRN with `pydrobert`'s `torch-token-data-dir-to-trn`. Then, assuming you saved the file as, e.g. `test_clean.hyp.trn`, you can compute WERs using our script (whose backend is [jiwer](https://github.com/jitsi/jiwer)):
+
+``` sh
+python pytorch-database-prep/error-rates-from-trn.py data/ext/test_clean.ref.trn test_clean.hyp.trn 
 ```
 
 ## Other setups
@@ -66,13 +101,19 @@ python pytorch-database-prep/librispeech.py data init_word $LIBRISPEECH
 
 The `download` command was provided as a convenience; manual or automatic downloading should result in the same prepared data.
 
-The `preamble` command has only one variant. It relates to how speakers are defined. By default we follow Kaldi's convention of [treating each reader-chapter pair as a speaker](https://github.com/kaldi-asr/kaldi/blob/3dd90febd3e8ae38bdae9730f8439b0d8c89356e/egs/librispeech/s5/local/data_prep.sh#L72). They cite "simplicity" and per-chapter CMVN as the reason for this. Clearly the more accurate mapping is to treat "reader" and "speaker" identically. One may use this mapping with a flag:
+The `preamble` command has two variants. The first relates to how speakers are defined. By default we follow Kaldi's convention of [treating each reader-chapter pair as a speaker](https://github.com/kaldi-asr/kaldi/blob/3dd90febd3e8ae38bdae9730f8439b0d8c89356e/egs/librispeech/s5/local/data_prep.sh#L72). They cite "simplicity" and per-chapter CMVN as the reason for this. Clearly the more accurate mapping is to treat "reader" and "speaker" identically. One may use this mapping with a flag:
 
 ``` sh
 python pytorch-database-prep/librispeech.py data preamble --readers-are-speakers
 ```
 
 The remainder of the recipe merely passes the speaker information on. Unless one plans on performing speaker-dependent ASR, the distinction is moot.
+
+The second variant of `preamble` allows you to exclude some training subsets from future consideration with the `--exclude-subsets` flag. The subsets, `train_2kshort`, `train_5k`, and `train_10k`, are all strict subsets of `train-clean-100`. As such, no training data is lost by excluding them. They exist as part of Kaldi's training procedure, which trains smaller models on less data. If you don't plan on using these partitions in your recipe, excluding them will save a bunch of time copying features.
+
+`init_word` also has only one variant, though not a particularly meaningful one (yet). In this stage, one of the downloaded language models (if available) is chosen to be copied into the configuration subdirectory as `arpa.lm.gz`, eventually to make its way into `data/ext`. By default, the largest pre-trained LM (`4-gram.arpa.gz`) is copied. It is no different from any of the downloaded language models.
+
+`torch_dir` has the usual variants for creating features, including `--raw` (simply saves the audio files as PyTorch tensors), `--computer-json` to configure features as something other than 41-dimensional f-bank features, `--preprocess` and `--postprocess` to add things like dithering or deltas, and `--features-from` to copy features from another directory. `--compute-up-to {100,360,500}` is unique to Librispeech. It allows one to avoid computing features for the larger partitions. This can save a lot of time and memory if you're not doing anything with the larger partitions. `--force-compute-subsets`, also unique to Librispeech, forces the command to re-compute the features for `train_2kshort`, `train_5k`, and `train_10k`, rather than just copying the relevant ones from `train-clean-100`.
 
 ## Detailed description
 
