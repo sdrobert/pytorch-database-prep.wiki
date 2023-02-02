@@ -61,6 +61,8 @@ Textual transcripts of references can be found in the files `ext/<partition>.ref
 python pytorch-database-prep/error-rates-from-trn.py data/ext/test_clean.ref.trn test_clean.hyp.trn 
 ```
 
+Note that some tokens in the dev/test set cannot be found in the standard 200k (+3 special) word-type vocabulary. They are mapped to the `<UNK>` token in the `ref/` folders. For a correct WER, make sure to use the TRN files as reference, not the saved token sequence tensors in `ref/`.
+
 ## Other setups
 
 The `download` command downloads the corpus to the `local/data` subdirectory of the data directory (in the quickstart, this was `data`). The result has the structure:
