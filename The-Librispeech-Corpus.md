@@ -93,6 +93,14 @@ If one wants do do any language modelling - either by using the pretrained n-gra
 python pytorch-database-prep/librispeech.py data download --lm
 ```
 
+If one wants to download a subset of the possible files, one can specify those files with the `--files` flag, e.g.
+
+``` sh
+python pytorch-database-prep/librispeech.py data download --files {dev,test}-{clean,other}.tar.gz train-clean-100.tar.gz librispeech-vocab.txt
+```
+
+Though any number of files can be downloaded this way, the example above lists the files necessary for subsequent commands to be successful. Note that, in this example, it will be necessary to set the `--compute-up-to` flag to `100` when running the `torch_dir` command to keep from trying to compute features for the missing `train-clean-360` and `train-other-500` partitions.
+
 Alternatively, one can skip the command manually download the files [dev-clean.tar.gz](https://www.openslr.org/resources/12/dev-clean.tar.gz), [dev-other.tar.gz](https://www.openslr.org/resources/12/dev-other.tar.gz), [test-clean.tar.gz](https://www.openslr.org/resources/12/test-clean.tar.gz), [test-other.tar.gz](https://www.openslr.org/resources/12/test-other.tar.gz), [train-clean-100.tar.gz](https://www.openslr.org/resources/12/train-clean-100.tar.gz), [train-clean-360.tar.gz](https://www.openslr.org/resources/12/train-clean-360.tar.gz), [train-other-500.tar.gz](https://www.openslr.org/resources/12/train-other-500.tar.gz), and [librispeech-vocab.txt](https://www.openslr.org/resources/11/librispeech-vocab.txt), plus the files [3-gram.arpa.gz](https://www.openslr.org/resources/11/3-gram.arpa.gz), [3-gram.pruned.1e-7.arpa.gz](https://www.openslr.org/resources/11/3-gram.pruned.1e-7.arpa.gz), [3-gram.pruned.3e-7.arpa.gz](https://www.openslr.org/resources/11/3-gram.pruned.3e-7.arpa.gz), [4-gram.arpa.gz](https://www.openslr.org/resources/11/4-gram.arpa.gz), and [librispeech-lm-norm.txt.gz](https://www.openslr.org/resources/11/librispeech-lm-norm.txt.gz) if you want to do any explicit language modelling. Store them all in a single folder and extract the `x.tar.gz` files into subfolders with name `x`. The following `preamble` and `init_wrd` commands must receive the path to the folder as a positional argument:
 
 ``` sh
