@@ -11,7 +11,7 @@ Though the corpus has additional training and test data, the "standard" paradigm
 The corpus spans multiple LDC entries:
 
 - WSJ0: [LDC93S6A](https://catalog.ldc.upenn.edu/LDC93S6A) or [LDC93S6B](https://catalog.ldc.upenn.edu/LDC93S6B).
-  The earlier release. Contains Speaker-Independent entries for 84 speakers (the so-called SI-84 data) and the development
+  The earlier release contains Speaker-Independent entries for 84 speakers (the so-called SI-84 data) and the development
   and evaluation data from November 1992. The corpus description paper is based on this.
 - WSJ1: [LDC94S13A](https://catalog.ldc.upenn.edu/LDC94S13A/) or [LDC94S13B](https://catalog.ldc.upenn.edu/LDC94S13B/).
   The later release. Adds 200 new non-journal Speaker-Independent entries. When added to SI-84, the total dataset
@@ -54,7 +54,7 @@ data/
         ...
 ```
 
-Files in `feat/` and `ref/` have the format `(feat|ref)/<utt_id>.pt`, where `utt_id` is a corresponding utterance ID from the WSJ corpus. `feat` stores feature sequences for utterances; `ref` stores reference sequences. A feature sequence has shape `(T, F)`, where `T` is the number of audio frames in the utterance and `F` is the number of coefficients per frame. A reference sequence is of shape `(R,)`, where `R` is the number of tokens in the sequence. `token2id.txt` and `id2token.txt` map between token ids (numerical) and token types (strings). While these folders are set up for use with `pydrobert-pytorch`'s `SpectTrainingDataLoader` and `SpectEvaluationDataLoader`, this is by no means a requirement. Feel free to build your own loaders.
+Files in `feat/` and `ref/` have the format `(feat|ref)/<utt_id>.pt`, where `utt_id` is a corresponding utterance ID from the WSJ corpus. `feat` stores feature sequences for utterances; `ref` stores reference sequences. A feature sequence has shape `(T, F)`, where `T` is the number of audio frames in the utterance and `F` is the number of coefficients per frame. A reference sequence is of shape `(R,)`, where `R` is the number of tokens in the sequence. `token2id.txt` and `id2token.txt` map between token ids (numerical) and token types (strings). While these folders are set up for use with `pydrobert-pytorch`'s `SpectDataLoader`, this is by no means a requirement. Feel free to build your own loaders.
 
 `si284.ref.trn` has `<NOISE>` symbols, whereas `dev93.ref.trn` and `eval92.ref.trn` don't.
 
